@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tandoor Hub — Restaurant CRM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy-950:#0a0e1a;
+  --navy-900:#0f1424;
+  --navy-800:#161d33;
+  --navy-700:#1e2842;
+  --navy-600:#2a3654;
+  --border:#2a3350;
+  --amber:#f0a942;
+  --amber-dim:#c8862f;
+  --amber-glow:rgba(240,169,66,0.15);
+  --text:#e8ecf4;
+  --text-dim:#8b93ab;
+  --text-faint:#5a6382;
+  --green:#4ade80;
+  --red:#f87171;
+  --blue:#60a5fa;
+  --purple:#c084fc;
+  --font-display:'Georgia', 'Times New Roman', serif;
+  --font-body:-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:'SF Mono', 'Consolas', monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:var(--font-body);
+  background:var(--navy-950);
+  color:var(--text);
+  overflow:hidden;
+  height:100vh;
+}
+/* ---------- LOGIN SCREEN ---------- */
+#login-screen{
+  position:fixed; inset:0; z-index:100;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 30% 20%, #131a30 0%, var(--navy-950) 60%);
+}
+.login-card{
+  width:380px; padding:44px 40px;
+  background:var(--navy-900);
+  border:1px solid var(--border);
+  border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.5);
+  text-align:center;
+}
+.brand-mark{
+  width:56px; height:56px; margin:0 auto 18px;
+  border-radius:14px;
+  background:linear-gradient(135deg, var(--amber) 0%, var(--amber-dim) 100%);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-size:28px; font-weight:700; color:var(--navy-950);
+}
+.login-card h1{ font-family:var(--font-display); font-size:24px; letter-spacing:0.3px; margin-bottom:4px;}
+.login-card p.tagline{color:var(--text-dim); font-size:13px; margin-bottom:28px; letter-spacing:0.5px;}
+.role-picker{ display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; justify-content:center;}
+.role-chip{
+  padding:7px 14px; border-radius:20px; font-size:12px; border:1px solid var(--border);
+  background:var(--navy-800); color:var(--text-dim); cursor:pointer; transition:all .15s;
+}
+.role-chip.active{ background:var(--amber-glow); border-color:var(--amber); color:var(--amber);}
+.input-field{
+  width:100%; padding:12px 14px; margin-bottom:12px;
+  background:var(--navy-800); border:1px solid var(--border); border-radius:8px;
+  color:var(--text); font-size:14px;
+}
+.input-field:focus{ outline:none; border-color:var(--amber);}
+.btn-primary{
+  width:100%; padding:13px; margin-top:8px;
+  background:linear-gradient(135deg, var(--amber) 0%, var(--amber-dim) 100%);
+  border:none; border-radius:8px; color:var(--navy-950); font-weight:700; font-size:14px;
+  cursor:pointer; letter-spacing:0.3px;
+}
+.btn-primary:hover{ filter:brightness(1.08);}
+.login-note{ margin-top:16px; font-size:11px; color:var(--text-faint);}
+
+/* ---------- APP SHELL ---------- */
+#app{ display:none; height:100vh; }
+#app.show{ display:flex; }
+.sidebar{
+  width:230px; background:var(--navy-900); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0;
+}
+.sidebar-header{ padding:20px 18px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border);}
+.sidebar-header .brand-mark{ width:34px; height:34px; font-size:17px; margin:0;}
+.sidebar-header .brand-text{ font-family:var(--font-display); font-size:16px; line-height:1.1;}
+.sidebar-header .brand-text span{ display:block; font-family:var(--font-body); font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-top:2px;}
+.nav-scroll{ flex:1; overflow-y:auto; padding:12px 10px;}
+.nav-scroll::-webkit-scrollbar{ width:5px;}
+.nav-scroll::-webkit-scrollbar-thumb{ background:var(--navy-700); border-radius:3px;}
+.nav-item{
+  display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:8px;
+  color:var(--text-dim); font-size:13px; cursor:pointer; margin-bottom:2px; transition:all .12s;
+  border:1px solid transparent;
+}
+.nav-item:hover{ background:var(--navy-800); color:var(--text);}
+.nav-item.active{ background:var(--amber-glow); color:var(--amber); border-color:rgba(240,169,66,0.25); font-weight:600;}
+.nav-icon{ width:18px; text-align:center; font-size:14px;}
+.sidebar-footer{ padding:14px 16px; border-top:1px solid var(--border); display:flex; align-items:center; gap:10px;}
+.avatar{ width:32px; height:32px; border-radius:50%; background:var(--navy-700); display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--amber); font-weight:700; flex-shrink:0;}
+.sidebar-footer .who{ font-size:12px; line-height:1.3;}
+.sidebar-footer .who b{ display:block; color:var(--text);}
+.sidebar-footer .who span{ color:var(--text-faint); font-size:11px;}
+.logout-btn{ margin-left:auto; color:var(--text-faint); cursor:pointer; font-size:14px;}
+.logout-btn:hover{ color:var(--red);}
+
+.main{ flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.topbar{
+  height:60px; border-bottom:1px solid var(--border); display:flex; align-items:center;
+  justify-content:space-between; padding:0 26px; flex-shrink:0; background:var(--navy-950);
+}
+.topbar h2{ font-family:var(--font-display); font-size:19px; font-weight:600;}
+.topbar .sub{ font-size:11px; color:var(--text-faint); margin-top:1px;}
+.topbar-right{ display:flex; align-items:center; gap:16px;}
+.icon-btn{ position:relative; width:36px; height:36px; border-radius:9px; background:var(--navy-800); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); font-size:15px;}
+.icon-btn:hover{ color:var(--amber); border-color:var(--amber);}
+.badge-dot{ position:absolute; top:-3px; right:-3px; width:8px; height:8px; border-radius:50%; background:var(--red); border:2px solid var(--navy-950);}
+.datetime{ font-size:12px; color:var(--text-dim); text-align:right;}
+
+.content{ flex:1; overflow-y:auto; padding:26px 30px 60px; }
+.content::-webkit-scrollbar{ width:8px;}
+.content::-webkit-scrollbar-thumb{ background:var(--navy-700); border-radius:4px;}
+.page{ display:none; animation:fadeIn .25s ease; }
+.page.active{ display:block; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+/* ---------- SHARED COMPONENTS ---------- */
+.grid{ display:grid; gap:16px; }
+.g4{ grid-template-columns:repeat(4,1fr); }
+.g3{ grid-template-columns:repeat(3,1fr); }
+.g2{ grid-template-columns:repeat(2,1fr); }
+@media(max-width:1100px){ .g4{grid-template-columns:repeat(2,1fr);} .g3{grid-template-columns:repeat(2,1fr);} }
+
+.card{
+  background:var(--navy-900); border:1px solid var(--border); border-radius:12px; padding:18px;
+}
+.stat-card{ position:relative; overflow:hidden; }
+.stat-card .stat-icon{ font-size:20px; opacity:0.5; margin-bottom:10px;}
+.stat-card .stat-value{ font-family:var(--font-display); font-size:26px; font-weight:700; margin-bottom:2px;}
+.stat-card .stat-label{ font-size:12px; color:var(--text-dim);}
+.stat-card .stat-delta{ font-size:11px; margin-top:8px; display:inline-block; }
+.up{ color:var(--green); } .down{ color:var(--red); }
+.stat-card::after{
+  content:''; position:absolute; right:-20px; bottom:-20px; width:90px; height:90px; border-radius:50%;
+  background:var(--amber-glow); filter:blur(10px);
+}
+
+.section-title{ font-family:var(--font-display); font-size:18px; margin:26px 0 14px; display:flex; align-items:center; justify-content:space-between;}
+.section-title .hint{ font-size:11px; color:var(--text-faint); font-family:var(--font-body); font-weight:400;}
+
+table{ width:100%; border-collapse:collapse; font-size:13px; }
+th{ text-align:left; padding:10px 12px; color:var(--text-faint); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border);}
+td{ padding:12px; border-bottom:1px solid var(--navy-800); color:var(--text);}
+tr:hover td{ background:var(--navy-800); }
+.tag{ padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; display:inline-block; }
+.tag.green{ background:rgba(74,222,128,0.12); color:var(--green);}
+.tag.amber{ background:var(--amber-glow); color:var(--amber);}
+.tag.red{ background:rgba(248,113,113,0.12); color:var(--red);}
+.tag.blue{ background:rgba(96,165,250,0.12); color:var(--blue);}
+.tag.gray{ background:var(--navy-800); color:var(--text-dim);}
+
+.btn{ padding:9px 16px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--navy-800); color:var(--text); }
+.btn:hover{ border-color:var(--amber); color:var(--amber); }
+.btn-gold{ background:linear-gradient(135deg, var(--amber) 0%, var(--amber-dim) 100%); color:var(--navy-950); border:none; }
+.btn-gold:hover{ filter:brightness(1.1); color:var(--navy-950);}
+.btn-sm{ padding:5px 10px; font-size:11px; }
+.btn-icon{ width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:7px;}
+
+.toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:10px; flex-wrap:wrap;}
+.search-box{ display:flex; align-items:center; gap:8px; background:var(--navy-800); border:1px solid var(--border); border-radius:8px; padding:8px 12px; width:260px;}
+.search-box input{ background:transparent; border:none; color:var(--text); font-size:13px; width:100%; }
+.search-box input:focus{ outline:none; }
+
+/* Table grid (physical tables) */
+.tables-grid{ display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
+@media(max-width:1100px){ .tables-grid{grid-template-columns:repeat(3,1fr);} }
+.table-tile{
+  background:var(--navy-900); border:1.5px solid var(--border); border-radius:12px; padding:16px;
+  text-align:center; cursor:pointer; transition:all .15s;
+}
+.table-tile:hover{ transform:translateY(-2px); }
+.table-tile.occupied{ border-color:rgba(248,113,113,0.4); background:rgba(248,113,113,0.05);}
+.table-tile.available{ border-color:rgba(74,222,128,0.4); background:rgba(74,222,128,0.05);}
+.table-tile.reserved{ border-color:rgba(240,169,66,0.4); background:var(--amber-glow);}
+.table-tile .t-num{ font-family:var(--font-display); font-size:20px; margin-bottom:4px;}
+.table-tile .t-cap{ font-size:11px; color:var(--text-faint); margin-bottom:8px;}
+
+/* KDS columns */
+.kds-board{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+@media(max-width:1100px){ .kds-board{grid-template-columns:repeat(2,1fr);} }
+.kds-col-head{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; padding:8px 0; margin-bottom:10px; border-bottom:2px solid var(--border); display:flex; justify-content:space-between;}
+.kds-card{ background:var(--navy-900); border:1px solid var(--border); border-left:3px solid var(--amber); border-radius:10px; padding:12px; margin-bottom:10px; }
+.kds-card .kds-top{ display:flex; justify-content:space-between; font-size:12px; color:var(--text-faint); margin-bottom:6px;}
+.kds-card .kds-items{ font-size:13px; line-height:1.7;}
+.kds-timer{ font-family:var(--font-mono); font-size:11px; }
+.timer-ok{ color:var(--green);} .timer-warn{ color:var(--amber);} .timer-late{ color:var(--red);}
+
+/* Menu grid */
+.menu-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+@media(max-width:1100px){ .menu-grid{grid-template-columns:repeat(2,1fr);} }
+.menu-card{ background:var(--navy-900); border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+.menu-img{ height:90px; background:linear-gradient(135deg,var(--navy-700),var(--navy-800)); display:flex; align-items:center; justify-content:center; font-size:30px;}
+.menu-body{ padding:12px;}
+.menu-body .m-name{ font-weight:600; font-size:13px; margin-bottom:2px;}
+.menu-body .m-price{ color:var(--amber); font-weight:700; font-size:14px;}
+.veg-dot{ width:9px; height:9px; border-radius:2px; display:inline-block; margin-right:5px;}
+.veg{ background:var(--green); border:1px solid var(--green);}
+.nonveg{ background:var(--red); border:1px solid var(--red);}
+
+/* modal */
+.modal-overlay{ position:fixed; inset:0; background:rgba(6,9,18,0.7); display:none; align-items:center; justify-content:center; z-index:50; backdrop-filter:blur(2px);}
+.modal-overlay.show{ display:flex; }
+.modal-box{ width:420px; max-height:85vh; overflow-y:auto; background:var(--navy-900); border:1px solid var(--border); border-radius:14px; padding:24px; }
+.modal-box h3{ font-family:var(--font-display); font-size:17px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;}
+.modal-box .close-x{ cursor:pointer; color:var(--text-faint); font-size:18px;}
+.form-row{ margin-bottom:12px; }
+.form-row label{ display:block; font-size:11px; color:var(--text-dim); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;}
+
+.progress-track{ height:6px; background:var(--navy-800); border-radius:3px; overflow:hidden; }
+.progress-fill{ height:100%; background:linear-gradient(90deg,var(--amber-dim),var(--amber)); }
+
+.toast{ position:fixed; bottom:24px; right:24px; background:var(--navy-800); border:1px solid var(--amber); color:var(--text); padding:12px 20px; border-radius:10px; font-size:13px; z-index:200; display:none; box-shadow:0 10px 30px rgba(0,0,0,0.4);}
+.empty-state{ text-align:center; padding:50px 20px; color:var(--text-faint); }
+.empty-state .e-icon{ font-size:34px; margin-bottom:10px; opacity:0.5;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="brand-mark">T</div>
+    <h1>Tandoor Hub</h1>
+    <p class="tagline">RESTAURANT CRM &amp; OPERATIONS</p>
+    <div class="role-picker">
+      <div class="role-chip active" data-role="Admin">Admin</div>
+      <div class="role-chip" data-role="Manager">Manager</div>
+      <div class="role-chip" data-role="Cashier">Cashier</div>
+      <div class="role-chip" data-role="Waiter">Waiter</div>
+      <div class="role-chip" data-role="Chef">Chef</div>
+    </div>
+    <input class="input-field" value="admin@tandoorhub.in" />
+    <input class="input-field" type="password" value="••••••••" />
+    <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    <p class="login-note">Demo build — sample data only</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-mark">T</div>
+      <div class="brand-text">Tandoor Hub<span>Restaurant CRM</span></div>
+    </div>
+    <div class="nav-scroll" id="nav-scroll"></div>
+    <div class="sidebar-footer">
+      <div class="avatar" id="avatar-initial">A</div>
+      <div class="who"><b id="who-name">Navneet</b><span id="who-role">Admin</span></div>
+      <div class="logout-btn" onclick="logout()" title="Logout">⏻</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div><h2 id="page-title">Dashboard</h2><div class="sub" id="page-sub">Overview of today's operations</div></div>
+      <div class="topbar-right">
+        <div class="icon-btn">🔔<span class="badge-dot"></span></div>
+        <div class="icon-btn">🌙</div>
+        <div class="datetime" id="live-clock"></div>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= NAV CONFIG ================= */
+const NAV = [
+  {sec:"Overview", items:[{id:"dashboard",icon:"◈",label:"Dashboard"}]},
+  {sec:"Customers", items:[{id:"customers",icon:"◐",label:"Customer Management"}]},
+  {sec:"Floor", items:[
+    {id:"tables",icon:"▦",label:"Table Management"},
+    {id:"reservations",icon:"⏱",label:"Reservations"}]},
+  {sec:"Kitchen & Orders", items:[
+    {id:"menu",icon:"☰",label:"Menu Management"},
+    {id:"orders",icon:"⎘",label:"Order Management"},
+    {id:"kds",icon:"▣",label:"Kitchen Display"}]},
+  {sec:"Money", items:[
+    {id:"billing",icon:"⎙",label:"Billing & Invoice"},
+    {id:"payments",icon:"◆",label:"Payments"},
+    {id:"coupons",icon:"%",label:"Offers & Coupons"}]},
+  {sec:"Operations", items:[
+    {id:"inventory",icon:"▤",label:"Inventory"},
+    {id:"employees",icon:"◎",label:"Employees"},
+    {id:"suppliers",icon:"⇄",label:"Suppliers"}]},
+  {sec:"Insights", items:[
+    {id:"reports",icon:"▥",label:"Reports"},
+    {id:"analytics",icon:"◒",label:"Analytics"}]},
+  {sec:"System", items:[{id:"settings",icon:"⚙",label:"Settings"}]},
+];
+const PAGE_SUB = {
+  dashboard:"Overview of today's operations", customers:"Manage guest profiles & loyalty",
+  tables:"Live floor status", reservations:"Upcoming bookings", menu:"Categories & items",
+  orders:"Dine-in, takeaway & delivery", kds:"Live kitchen queue", billing:"Generate & print invoices",
+  payments:"Transaction history", coupons:"Discounts & promo codes", inventory:"Stock & ingredients",
+  employees:"Staff & shifts", suppliers:"Vendors & purchase orders", reports:"Business performance",
+  analytics:"Trends & patterns", settings:"Restaurant configuration"
+};
+
+let selectedRole = "Admin";
+document.querySelectorAll('.role-chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('.role-chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); selectedRole = c.dataset.role;
+});
+
+function doLogin(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('who-role').innerText = selectedRole;
+  document.getElementById('who-name').innerText = selectedRole==='Admin' ? 'Navneet' : selectedRole+' User';
+  document.getElementById('avatar-initial').innerText = selectedRole[0];
+  buildNav();
+  goPage('dashboard');
+  tickClock();
+}
+function logout(){
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login-screen').style.display='flex';
+}
+function tickClock(){
+  const d = new Date();
+  document.getElementById('live-clock').innerHTML = d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+"<br>"+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  setTimeout(tickClock,30000);
+}
+
+function buildNav(){
+  const nav = document.getElementById('nav-scroll'); nav.innerHTML='';
+  NAV.forEach(group=>{
+    const h = document.createElement('div');
+    h.style.cssText='font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;padding:14px 12px 6px;';
+    h.innerText = group.sec; nav.appendChild(h);
+    group.items.forEach(it=>{
+      const el = document.createElement('div');
+      el.className='nav-item'; el.id='nav-'+it.id;
+      el.innerHTML = `<span class="nav-icon">${it.icon}</span><span>${it.label}</span>`;
+      el.onclick=()=>goPage(it.id);
+      nav.appendChild(el);
+    });
+  });
+}
+function goPage(id){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navEl = document.getElementById('nav-'+id); if(navEl) navEl.classList.add('active');
+  document.getElementById('page-title').innerText = document.title = NAV.flatMap(g=>g.items).find(i=>i.id===id)?.label || id;
+  document.getElementById('page-sub').innerText = PAGE_SUB[id] || '';
+  renderPage(id);
+}
+function toast(msg){
+  const t = document.getElementById('toast'); t.innerText = msg; t.style.display='block';
+  clearTimeout(window._toastT); window._toastT = setTimeout(()=>t.style.display='none', 2200);
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('show'); }
+function openModal(html){ document.getElementById('modal-box').innerHTML = html; document.getElementById('modal-overlay').classList.add('show'); }
+
+/* ================= SAMPLE DATA ================= */
+let customers = [
+  {name:"Rohit Sharma",phone:"98765 43210",email:"rohit.s@gmail.com",visits:14,points:340,last:"2 days ago",tag:"VIP"},
+  {name:"Priya Malhotra",phone:"91234 56780",email:"priya.m@gmail.com",visits:8,points:190,last:"Today",tag:"Regular"},
+  {name:"Amit Verma",phone:"99887 66554",email:"amit.verma@yahoo.com",visits:3,points:60,last:"1 week ago",tag:"New"},
+  {name:"Sneha Kulkarni",phone:"90011 22334",email:"sneha.k@gmail.com",visits:21,points:520,last:"Yesterday",tag:"VIP"},
+  {name:"Karan Mehta",phone:"88990 11223",email:"karan.mehta@outlook.com",visits:1,points:10,last:"3 weeks ago",tag:"New"},
+];
+let tables = [
+  {n:1,cap:2,s:"available"},{n:2,cap:4,s:"occupied"},{n:3,cap:4,s:"occupied"},{n:4,cap:6,s:"reserved"},
+  {n:5,cap:2,s:"available"},{n:6,cap:4,s:"available"},{n:7,cap:8,s:"occupied"},{n:8,cap:4,s:"reserved"},
+  {n:9,cap:2,s:"available"},{n:10,cap:6,s:"occupied"},{n:11,cap:4,s:"available"},{n:12,cap:4,s:"available"},
+];
+let reservations = [
+  {name:"Rohit Sharma",date:"15 Jul",time:"8:00 PM",guests:4,table:4,status:"confirmed"},
+  {name:"Ayesha Khan",date:"15 Jul",time:"8:30 PM",guests:2,table:8,status:"confirmed"},
+  {name:"Deepak Nair",date:"16 Jul",time:"1:00 PM",guests:6,table:7,status:"pending"},
+  {name:"Sonal Gupta",date:"16 Jul",time:"9:00 PM",guests:3,table:2,status:"cancelled"},
+];
+let menuItems = [
+  {name:"Paneer Tikka",price:220,veg:true,cat:"Starters",icon:"🍢"},
+  {name:"Butter Chicken",price:320,veg:false,cat:"Main Course",icon:"🍛"},
+  {name:"Dal Makhani",price:180,veg:true,cat:"Main Course",icon:"🥘"},
+  {name:"Chicken Biryani",price:280,veg:false,cat:"Rice",icon:"🍚"},
+  {name:"Gulab Jamun",price:90,veg:true,cat:"Desserts",icon:"🍮"},
+  {name:"Tandoori Roti",price:35,veg:true,cat:"Breads",icon:"🫓"},
+  {name:"Mutton Rogan Josh",price:380,veg:false,cat:"Main Course",icon:"🍲"},
+  {name:"Masala Chai",price:40,veg:true,cat:"Beverages",icon:"☕"},
+];
+let orders = [
+  {id:"#OD-2201",type:"Dine-in",table:3,items:4,amount:860,status:"Preparing",kitchen:"Preparing"},
+  {id:"#OD-2202",type:"Takeaway",table:"-",items:2,amount:320,status:"Ready",kitchen:"Ready"},
+  {id:"#OD-2203",type:"Home Delivery",table:"-",items:6,amount:1240,status:"Confirmed",kitchen:"New"},
+  {id:"#OD-2204",type:"Dine-in",table:7,items:3,amount:590,status:"Served",kitchen:"Served"},
+  {id:"#OD-2205",type:"Dine-in",table:10,items:5,amount:970,status:"Preparing",kitchen:"Preparing"},
+];
+let employees = [
+  {name:"Rakesh Yadav",role:"Chef",shift:"10 AM – 7 PM",status:"On duty"},
+  {name:"Sunita Devi",role:"Waiter",shift:"11 AM – 8 PM",status:"On duty"},
+  {name:"Vikas Singh",role:"Cashier",shift:"12 PM – 9 PM",status:"On duty"},
+  {name:"Farhan Ali",role:"Delivery Boy",shift:"6 PM – 11 PM",status:"Off"},
+];
+let suppliers = [
+  {name:"Fresh Farms Pvt Ltd",item:"Vegetables & Dairy",due:"₹12,400",status:"Paid"},
+  {name:"Spice World Traders",item:"Spices & Masala",due:"₹6,800",status:"Pending"},
+  {name:"Metro Meat Supply",item:"Chicken & Mutton",due:"₹18,200",status:"Paid"},
+];
+let inventory = [
+  {name:"Chicken",qty:"8 kg",min:"5 kg",status:"ok"},
+  {name:"Basmati Rice",qty:"3 kg",min:"5 kg",status:"low"},
+  {name:"Paneer",qty:"6 kg",min:"3 kg",status:"ok"},
+  {name:"Cooking Oil",qty:"2 L",min:"5 L",status:"low"},
+  {name:"Tomatoes",qty:"12 kg",min:"4 kg",status:"ok"},
+];
+
+/* ================= RENDER ROUTER ================= */
+function renderPage(id){
+  const c = document.getElementById('content');
+  const fns = {dashboard:pgDashboard, customers:pgCustomers, tables:pgTables, reservations:pgReservations,
+    menu:pgMenu, orders:pgOrders, kds:pgKDS, billing:pgBilling, payments:pgPayments, coupons:pgCoupons,
+    inventory:pgInventory, employees:pgEmployees, suppliers:pgSuppliers, reports:pgReports, analytics:pgAnalytics, settings:pgSettings};
+  c.innerHTML = fns[id] ? fns[id]() : `<div class="empty-state"><div class="e-icon">◌</div>Module coming soon</div>`;
+  if(id==='dashboard') setTimeout(drawSalesChart,50);
+  if(id==='analytics') setTimeout(drawAnalyticsCharts,50);
+}
+
+/* ---------- DASHBOARD ---------- */
+function pgDashboard(){
+  return `
+  <div class="grid g4">
+    <div class="card stat-card"><div class="stat-icon">₹</div><div class="stat-value">₹48,260</div><div class="stat-label">Today's Sales</div><span class="stat-delta up">▲ 12% vs yesterday</span></div>
+    <div class="card stat-card"><div class="stat-icon">◆</div><div class="stat-value">₹14.2L</div><div class="stat-label">Monthly Revenue</div><span class="stat-delta up">▲ 8% vs last month</span></div>
+    <div class="card stat-card"><div class="stat-icon">◐</div><div class="stat-value">7</div><div class="stat-label">Pending Orders</div><span class="stat-delta down">▼ needs attention</span></div>
+    <div class="card stat-card"><div class="stat-icon">✓</div><div class="stat-value">86</div><div class="stat-label">Completed Orders</div><span class="stat-delta up">▲ today</span></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px;">
+    <div class="card"><div class="stat-value" style="font-size:20px;">312</div><div class="stat-label">Total Customers</div></div>
+    <div class="card"><div class="stat-value" style="font-size:20px;">1,048</div><div class="stat-label">Total Orders (lifetime)</div></div>
+    <div class="card"><div class="stat-value" style="font-size:20px;">4.6 / 5</div><div class="stat-label">Avg. Customer Rating</div></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:22px; align-items:start;">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Sales — Last 7 Days</div>
+      <canvas id="salesChart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Top Selling Items</div>
+      ${["Butter Chicken — 142 orders","Chicken Biryani — 118 orders","Paneer Tikka — 96 orders","Masala Chai — 88 orders","Gulab Jamun — 71 orders"].map((t,i)=>`
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:22px;height:22px;border-radius:6px;background:var(--amber-glow);color:var(--amber);font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;">${i+1}</div>
+          <div style="flex:1;font-size:13px;">${t.split(' — ')[0]}</div>
+          <div style="font-size:12px;color:var(--text-faint);">${t.split(' — ')[1]}</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="section-title">Recent Customers</div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Name</th><th>Phone</th><th>Last Visit</th><th>Loyalty Points</th><th>Segment</th></tr>
+      ${customers.slice(0,4).map(c=>`<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.last}</td><td>${c.points}</td><td><span class="tag ${c.tag==='VIP'?'amber':c.tag==='New'?'blue':'green'}">${c.tag}</span></td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+function drawSalesChart(){
+  const ctx = document.getElementById('salesChart'); if(!ctx || ctx._chart) return;
+  ctx._chart = new Chart(ctx, {
+    type:'line',
+    data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[{ label:'Sales (₹ 000s)', data:[32,28,38,35,44,52,48], borderColor:'#f0a942', backgroundColor:'rgba(240,169,66,0.12)', tension:0.35, fill:true, pointBackgroundColor:'#f0a942' }]},
+    options:{ plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#8b93ab'},grid:{color:'#1e2842'}}, y:{ticks:{color:'#8b93ab'},grid:{color:'#1e2842'}} } }
+  });
+}
+
+/* ---------- CUSTOMERS ---------- */
+function pgCustomers(){
+  return `
+  <div class="toolbar">
+    <div class="search-box">🔍<input placeholder="Search by name or phone..." oninput="filterCustomers(this.value)"></div>
+    <button class="btn btn-gold" onclick="openAddCustomer()">+ Add Customer</button>
+  </div>
+  <div class="card" style="padding:0;">
+    <table id="cust-table">
+      <tr><th>Name</th><th>Phone</th><th>Email</th><th>Visits</th><th>Loyalty Pts</th><th>Segment</th><th></th></tr>
+      ${customers.map((c,i)=>`<tr>
+        <td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td><td>${c.visits}</td><td>${c.points}</td>
+        <td><span class="tag ${c.tag==='VIP'?'amber':c.tag==='New'?'blue':'green'}">${c.tag}</span></td>
+        <td style="white-space:nowrap;">
+          <span class="btn btn-sm btn-icon" onclick="viewCustomer(${i})" title="View">◐</span>
+          <span class="btn btn-sm btn-icon" onclick="openAddCustomer(${i})" title="Edit">✎</span>
+          <span class="btn btn-sm btn-icon" onclick="delCustomer(${i})" title="Delete">✕</span>
+        </td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+function filterCustomers(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('#cust-table tr').forEach((r,i)=>{ if(i===0) return; r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'; });
+}
+function openAddCustomer(idx){
+  const editing = idx!==undefined; const c = editing ? customers[idx] : {name:'',phone:'',email:'',visits:0,points:0,tag:'New',last:'Today'};
+  openModal(`
+    <h3>${editing?'Edit Customer':'Add Customer'} <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div class="form-row"><label>Full Name</label><input class="input-field" id="mc-name" value="${c.name}"></div>
+    <div class="form-row"><label>Phone Number</label><input class="input-field" id="mc-phone" value="${c.phone}"></div>
+    <div class="form-row"><label>Email</label><input class="input-field" id="mc-email" value="${c.email}"></div>
+    <div class="form-row"><label>Address</label><input class="input-field" id="mc-addr" placeholder="Optional"></div>
+    <div class="form-row"><label>Birthday</label><input class="input-field" type="date" id="mc-bday"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="saveCustomer(${editing?idx:'undefined'})">${editing?'Save Changes':'Add Customer'}</button>
+  `);
+}
+function saveCustomer(idx){
+  const obj = {name:val('mc-name'),phone:val('mc-phone'),email:val('mc-email'),visits: idx!==undefined?customers[idx].visits:0, points: idx!==undefined?customers[idx].points:0, tag: idx!==undefined?customers[idx].tag:'New', last:'Today'};
+  if(idx!==undefined) customers[idx]=obj; else customers.unshift(obj);
+  closeModal(); renderPage('customers'); toast(idx!==undefined?'Customer updated':'Customer added');
+}
+function val(id){ return document.getElementById(id).value; }
+function delCustomer(i){ customers.splice(i,1); renderPage('customers'); toast('Customer deleted'); }
+function viewCustomer(i){
+  const c = customers[i];
+  openModal(`
+    <h3>Customer Profile <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div class="avatar" style="width:56px;height:56px;font-size:20px;margin:0 auto 8px;">${c.name[0]}</div>
+      <div style="font-weight:700;">${c.name}</div>
+      <div style="color:var(--text-faint);font-size:12px;">${c.phone} · ${c.email}</div>
+    </div>
+    <div class="grid g2" style="margin-bottom:16px;">
+      <div class="card" style="padding:10px;text-align:center;"><div style="font-weight:700;">${c.visits}</div><div style="font-size:11px;color:var(--text-faint);">Total Visits</div></div>
+      <div class="card" style="padding:10px;text-align:center;"><div style="font-weight:700;color:var(--amber);">${c.points}</div><div style="font-size:11px;color:var(--text-faint);">Loyalty Points</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">ORDER HISTORY</div>
+    ${['Butter Chicken + Naan — ₹420','Chicken Biryani — ₹280','Paneer Tikka Combo — ₹360'].map(o=>`<div style="padding:8px 0;border-bottom:1px solid var(--navy-800);font-size:13px;">${o}</div>`).join('')}
+  `);
+}
+
+/* ---------- TABLES ---------- */
+function pgTables(){
+  return `
+  <div class="toolbar">
+    <div style="display:flex;gap:16px;font-size:12px;color:var(--text-dim);">
+      <span>🟢 Available</span><span>🔴 Occupied</span><span>🟡 Reserved</span>
+    </div>
+    <button class="btn btn-gold" onclick="openAddTable()">+ Add Table</button>
+  </div>
+  <div class="tables-grid">
+    ${tables.map((t,i)=>`
+      <div class="table-tile ${t.s}" onclick="cycleTable(${i})">
+        <div class="t-num">T${t.n}</div>
+        <div class="t-cap">Seats ${t.cap}</div>
+        <span class="tag ${t.s==='available'?'green':t.s==='occupied'?'red':'amber'}">${t.s}</span>
+      </div>`).join('')}
+  </div>
+  <div class="section-title">Merge Tables <span class="hint">Combine adjacent tables for large groups</span></div>
+  <div class="card">
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <select class="input-field" style="width:140px;"><option>Table 3</option></select>
+      <span style="color:var(--text-faint);">+</span>
+      <select class="input-field" style="width:140px;"><option>Table 4</option></select>
+      <button class="btn btn-gold" onclick="toast('Tables merged')">Merge</button>
+    </div>
+  </div>`;
+}
+function cycleTable(i){
+  const order = ["available","occupied","reserved"];
+  tables[i].s = order[(order.indexOf(tables[i].s)+1)%3];
+  renderPage('tables');
+}
+function openAddTable(){
+  openModal(`
+    <h3>Add Table <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div class="form-row"><label>Table Number</label><input class="input-field" id="tt-num" value="${tables.length+1}"></div>
+    <div class="form-row"><label>Capacity</label><input class="input-field" id="tt-cap" value="4"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="tables.push({n:val('tt-num'),cap:val('tt-cap'),s:'available'});closeModal();renderPage('tables');toast('Table added')">Add Table</button>
+  `);
+}
+
+/* ---------- RESERVATIONS ---------- */
+function pgReservations(){
+  return `
+  <div class="toolbar">
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="border-color:var(--amber);color:var(--amber);">Online</button>
+      <button class="btn">Walk-in</button>
+    </div>
+    <button class="btn btn-gold" onclick="openAddReservation()">+ New Reservation</button>
+  </div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Guest</th><th>Date</th><th>Time</th><th>Guests</th><th>Table</th><th>Status</th><th></th></tr>
+      ${reservations.map((r,i)=>`<tr>
+        <td>${r.name}</td><td>${r.date}</td><td>${r.time}</td><td>${r.guests}</td><td>T${r.table}</td>
+        <td><span class="tag ${r.status==='confirmed'?'green':r.status==='pending'?'amber':'red'}">${r.status}</span></td>
+        <td>${r.status!=='cancelled'?`<span class="btn btn-sm" onclick="cancelReservation(${i})">Cancel</span>`:'—'}</td>
+      </tr>`).join('')}
+    </table>
+  </div>`;
+}
+function cancelReservation(i){ reservations[i].status='cancelled'; renderPage('reservations'); toast('Reservation cancelled'); }
+function openAddReservation(){
+  openModal(`
+    <h3>New Reservation <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div class="form-row"><label>Guest Name</label><input class="input-field" id="rr-name"></div>
+    <div class="form-row"><label>Booking Date</label><input class="input-field" type="date" id="rr-date"></div>
+    <div class="form-row"><label>Booking Time</label><input class="input-field" type="time" id="rr-time"></div>
+    <div class="form-row"><label>Number of Guests</label><input class="input-field" id="rr-guests" value="2"></div>
+    <button class="btn btn-gold" style="width:100%;" onclick="reservations.unshift({name:val('rr-name')||'Guest',date:'Today',time:val('rr-time')||'7:00 PM',guests:val('rr-guests'),table:Math.ceil(Math.random()*12),status:'confirmed'});closeModal();renderPage('reservations');toast('Reservation created')">Confirm Reservation</button>
+  `);
+}
+
+/* ---------- MENU ---------- */
+function pgMenu(){
+  const cats = [...new Set(menuItems.map(m=>m.cat))];
+  return `
+  <div class="toolbar">
+    <div class="search-box">🔍<input placeholder="Search menu items..." oninput="filterMenu(this.value)"></div>
+    <div>
+      <button class="btn" onclick="toast('Category form opened')">+ Add Category</button>
+      <button class="btn btn-gold" onclick="openAddMenuItem()">+ Add Food Item</button>
+    </div>
+  </div>
+  <div id="menu-wrap">
+  ${cats.map(cat=>`
+    <div class="section-title">${cat}</div>
+    <div class="menu-grid">
+      ${menuItems.filter(m=>m.cat===cat).map(m=>`
+        <div class="menu-card menu-item-el" data-name="${m.name.toLowerCase()}">
+          <div class="menu-img">${m.icon}</div>
+          <div class="menu-body">
+            <div class="m-name"><span class="veg-dot ${m.veg?'veg':'nonveg'}"></span>${m.name}</div>
+            <div class="m-price">₹${m.price}</div>
+          </div>
+        </div>`).join('')}
+    </div>`).join('')}
+  </div>`;
+}
+function filterMenu(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('.menu-item-el').forEach(el=>{ el.style.display = el.dataset.name.includes(q)?'':'none'; });
+}
+function openAddMenuItem(){
+  openModal(`
+    <h3>Add Food Item <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div class="form-row"><label>Item Name</label><input class="input-field" id="mi-name"></div>
+    <div class="form-row"><label>Category</label><input class="input-field" id="mi-cat" value="Starters"></div>
+    <div class="form-row"><label>Price (₹)</label><input class="input-field" id="mi-price" value="150"></div>
+    <div class="form-row"><label>Description</label><input class="input-field" id="mi-desc" placeholder="Optional"></div>
+    <div class="form-row"><label>Type</label>
+      <select class="input-field" id="mi-veg"><option value="1">Veg</option><option value="0">Non-Veg</option></select>
+    </div>
+    <button class="btn btn-gold" style="width:100%;" onclick="menuItems.push({name:val('mi-name')||'New Item',price:+val('mi-price'),veg:val('mi-veg')==='1',cat:val('mi-cat')||'Starters',icon:'🍽️'});closeModal();renderPage('menu');toast('Item added to menu')">Save Item</button>
+  `);
+}
+
+/* ---------- ORDERS ---------- */
+function pgOrders(){
+  return `
+  <div class="toolbar">
+    <div style="display:flex;gap:8px;">
+      <button class="btn" style="border-color:var(--amber);color:var(--amber);">All</button>
+      <button class="btn">Dine-in</button><button class="btn">Takeaway</button><button class="btn">Delivery</button>
+    </div>
+    <button class="btn btn-gold" onclick="openCreateOrder()">+ Create Order</button>
+  </div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Order ID</th><th>Type</th><th>Table</th><th>Items</th><th>Amount</th><th>Order Status</th><th>Kitchen</th><th></th></tr>
+      ${orders.map((o,i)=>`<tr>
+        <td>${o.id}</td><td>${o.type}</td><td>${o.table}</td><td>${o.items}</td><td>₹${o.amount}</td>
+        <td><span class="tag ${statusColor(o.status)}">${o.status}</span></td>
+        <td><span class="tag ${statusColor(o.kitchen)}">${o.kitchen}</span></td>
+        <td><span class="btn btn-sm" onclick="advanceOrder(${i})">Advance</span> <span class="btn btn-sm btn-icon" onclick="orders.splice(${i},1);renderPage('orders');toast('Order cancelled')">✕</span></td>
+      </tr>`).join('')}
+    </table>
+  </div>`;
+}
+function statusColor(s){ return {New:'blue',Confirmed:'blue',Preparing:'amber',Ready:'green',Served:'gray',Completed:'green'}[s]||'gray'; }
+function advanceOrder(i){
+  const flow = ["Confirmed","Preparing","Ready","Served"];
+  const cur = flow.indexOf(orders[i].status);
+  if(cur<flow.length-1){ orders[i].status = flow[cur+1]; orders[i].kitchen = flow[cur+1]==='Confirmed'?'New':flow[cur+1]; }
+  renderPage('orders'); toast('Order status updated');
+}
+function openCreateOrder(){
+  openModal(`
+    <h3>Create Order <span class="close-x" onclick="closeModal()">✕</span></h3>
+    <div class="form-row"><label>Order Type</label>
+      <select class="input-field" id="co-type"><option>Dine-in</option><option>Takeaway</option><option>Home Delivery</option></select>
+    </div>
+    <div class="form-row"><label>Table (if dine-in)</label><input class="input-field" id="co-table" value="5"></div>
+    <div class="form-row"><label>Items</label>
+      ${menuItems.slice(0,5).map(m=>`<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;text-transform:none;margin-bottom:6px;"><input type="checkbox" class="co-item" data-price="${m.price}"> ${m.name} — ₹${m.price}</label>`).join('')}
+    </div>
+    <button class="btn btn-gold" style="width:100%;" onclick="submitOrder()">Place Order</button>
+  `);
+}
+function submitOrder(){
+  const checked = [...document.querySelectorAll('.co-item:checked')];
+  const amount = checked.reduce((s,c)=>s+ +c.dataset.price,0) || 250;
+  orders.unshift({id:'#OD-'+(2200+orders.length+10),type:val('co-type'),table: val('co-type')==='Dine-in'? val('co-table'):'-', items: checked.length||1, amount, status:'Confirmed', kitchen:'New'});
+  closeModal(); renderPage('orders'); toast('Order placed');
+}
+
+/* ---------- KDS ---------- */
+function pgKDS(){
+  const cols = ["New","Preparing","Ready","Served"];
+  return `<div class="kds-board">
+    ${cols.map(col=>`
+      <div>
+        <div class="kds-col-head" style="color:${col==='New'?'var(--blue)':col==='Preparing'?'var(--amber)':col==='Ready'?'var(--green)':'var(--text-faint)'};">
+          <span>${col}</span><span>${orders.filter(o=>o.kitchen===col).length}</span>
+        </div>
+        ${orders.filter(o=>o.kitchen===col).map(o=>`
+          <div class="kds-card">
+            <div class="kds-top"><span>${o.id}</span><span class="kds-timer ${col==='New'?'timer-ok':col==='Preparing'?'timer-warn':'timer-ok'}">⏱ ${col==='New'?'0:40':col==='Preparing'?'8:12':'—'}</span></div>
+            <div class="kds-items">${o.type} · Table ${o.table}<br><span style="color:var(--text-faint);">${o.items} items · Cooking note: less spicy</span></div>
+            ${col!=='Served'?`<div style="margin-top:8px;"><span class="btn btn-sm btn-gold" onclick="advanceKitchen('${o.id}')">Move to next →</span></div>`:''}
+          </div>`).join('') || `<div style="color:var(--text-faint);font-size:12px;padding:10px 0;">No orders</div>`}
+      </div>`).join('')}
+  </div>`;
+}
+function advanceKitchen(id){
+  const flow = ["New","Preparing","Ready","Served"];
+  const o = orders.find(o=>o.id===id);
+  const cur = flow.indexOf(o.kitchen);
+  if(cur<flow.length-1){ o.kitchen = flow[cur+1]; o.status = flow[cur+1]==='New'?'Confirmed':o.kitchen; }
+  renderPage('kds'); toast('Kitchen status updated');
+}
+
+/* ---------- BILLING ---------- */
+function pgBilling(){
+  return `
+  <div class="grid g2">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Generate Invoice</div>
+      <div class="form-row"><label>Order</label>
+        <select class="input-field" id="bill-order">${orders.map(o=>`<option>${o.id} — ₹${o.amount}</option>`).join('')}</select>
+      </div>
+      <div class="form-row"><label>Discount (%)</label><input class="input-field" id="bill-disc" value="0" oninput="calcBill()"></div>
+      <div class="form-row"><label>Coupon Code</label><input class="input-field" id="bill-coupon" placeholder="e.g. TANDOOR10"></div>
+      <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:14px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Subtotal</span><span id="b-sub">₹860</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>GST (5%)</span><span id="b-gst">₹43</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--green);"><span>Discount</span><span id="b-disc">-₹0</span></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px;"><span>Total</span><span id="b-total" style="color:var(--amber);">₹903</span></div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn" style="flex:1;" onclick="toast('Invoice printed')">🖨 Print Invoice</button>
+        <button class="btn btn-gold" style="flex:1;" onclick="toast('PDF invoice generated & saved')">⬇ PDF Invoice</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Recent Invoices</div>
+      <table>
+        <tr><th>Invoice</th><th>Order</th><th>Amount</th><th>Payment</th></tr>
+        <tr><td>INV-1042</td><td>#OD-2198</td><td>₹640</td><td><span class="tag green">Paid</span></td></tr>
+        <tr><td>INV-1041</td><td>#OD-2197</td><td>₹1,120</td><td><span class="tag green">Paid</span></td></tr>
+        <tr><td>INV-1040</td><td>#OD-2196</td><td>₹380</td><td><span class="tag amber">Due</span></td></tr>
+        <tr><td>INV-1039</td><td>#OD-2195</td><td>₹960</td><td><span class="tag green">Paid</span></td></tr>
+      </table>
+    </div>
+  </div>`;
+}
+function calcBill(){
+  const sub = 860, disc = +val('bill-disc')||0;
+  const discAmt = Math.round(sub*disc/100);
+  const gst = Math.round((sub-discAmt)*0.05);
+  document.getElementById('b-sub').innerText='₹'+sub;
+  document.getElementById('b-gst').innerText='₹'+gst;
+  document.getElementById('b-disc').innerText='-₹'+discAmt;
+  document.getElementById('b-total').innerText='₹'+(sub-discAmt+gst);
+}
+
+/* ---------- PAYMENTS ---------- */
+function pgPayments(){
+  return `
+  <div class="grid g4" style="margin-bottom:22px;">
+    <div class="card stat-card"><div class="stat-icon">💵</div><div class="stat-value">₹18,400</div><div class="stat-label">Cash</div></div>
+    <div class="card stat-card"><div class="stat-icon">📱</div><div class="stat-value">₹21,900</div><div class="stat-label">UPI</div></div>
+    <div class="card stat-card"><div class="stat-icon">💳</div><div class="stat-value">₹6,200</div><div class="stat-label">Card</div></div>
+    <div class="card stat-card"><div class="stat-icon">⇄</div><div class="stat-value">₹1,760</div><div class="stat-label">Split Payments</div></div>
+  </div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Transaction</th><th>Order</th><th>Method</th><th>Amount</th><th>Status</th></tr>
+      <tr><td>TXN-88213</td><td>#OD-2204</td><td>UPI</td><td>₹590</td><td><span class="tag green">Success</span></td></tr>
+      <tr><td>TXN-88212</td><td>#OD-2201</td><td>Cash</td><td>₹860</td><td><span class="tag green">Success</span></td></tr>
+      <tr><td>TXN-88211</td><td>#OD-2199</td><td>Card</td><td>₹420</td><td><span class="tag red">Refunded</span></td></tr>
+      <tr><td>TXN-88210</td><td>#OD-2198</td><td>Split (Cash+UPI)</td><td>₹640</td><td><span class="tag green">Success</span></td></tr>
+    </table>
+  </div>`;
+}
+
+/* ---------- COUPONS ---------- */
+function pgCoupons(){
+  return `
+  <div class="toolbar"><div></div><button class="btn btn-gold" onclick="toast('Coupon created')">+ Create Coupon</button></div>
+  <div class="grid g3">
+    <div class="card"><div style="font-weight:700;color:var(--amber);">TANDOOR10</div><div style="font-size:12px;color:var(--text-dim);margin:6px 0;">10% off on orders above ₹500</div><div style="font-size:11px;color:var(--text-faint);">Expires 31 Jul 2026</div></div>
+    <div class="card"><div style="font-weight:700;color:var(--amber);">WELCOME50</div><div style="font-size:12px;color:var(--text-dim);margin:6px 0;">Flat ₹50 off for first-time customers</div><div style="font-size:11px;color:var(--text-faint);">Expires 15 Aug 2026</div></div>
+    <div class="card"><div style="font-weight:700;color:var(--text-faint);">FEST20</div><div style="font-size:12px;color:var(--text-dim);margin:6px 0;">20% off — festival special</div><div style="font-size:11px;color:var(--red);">Expired</div></div>
+  </div>`;
+}
+
+/* ---------- INVENTORY ---------- */
+function pgInventory(){
+  return `
+  <div class="toolbar">
+    <div class="search-box">🔍<input placeholder="Search ingredients..."></div>
+    <button class="btn btn-gold" onclick="toast('Purchase entry form opened')">+ Purchase Entry</button>
+  </div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Ingredient</th><th>Current Stock</th><th>Min. Level</th><th>Status</th><th>Expiry Tracking</th></tr>
+      ${inventory.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.min}</td><td><span class="tag ${i.status==='low'?'red':'green'}">${i.status==='low'?'Low Stock ⚠':'In Stock'}</span></td><td style="color:var(--text-faint);font-size:12px;">Tracked</td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+
+/* ---------- EMPLOYEES ---------- */
+function pgEmployees(){
+  return `
+  <div class="toolbar"><div></div><button class="btn btn-gold" onclick="toast('Employee form opened')">+ Add Employee</button></div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Name</th><th>Role</th><th>Shift</th><th>Status</th><th>Attendance</th></tr>
+      ${employees.map(e=>`<tr><td>${e.name}</td><td>${e.role}</td><td>${e.shift}</td><td><span class="tag ${e.status==='On duty'?'green':'gray'}">${e.status}</span></td><td><div class="progress-track" style="width:100px;"><div class="progress-fill" style="width:${70+Math.random()*25|0}%;"></div></div></td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+
+/* ---------- SUPPLIERS ---------- */
+function pgSuppliers(){
+  return `
+  <div class="toolbar"><div></div><button class="btn btn-gold" onclick="toast('Supplier form opened')">+ Add Supplier</button></div>
+  <div class="card" style="padding:0;">
+    <table>
+      <tr><th>Supplier</th><th>Supplies</th><th>Amount Due</th><th>Status</th></tr>
+      ${suppliers.map(s=>`<tr><td>${s.name}</td><td>${s.item}</td><td>${s.due}</td><td><span class="tag ${s.status==='Paid'?'green':'amber'}">${s.status}</span></td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+
+/* ---------- REPORTS ---------- */
+function pgReports(){
+  return `
+  <div class="grid g3">
+    ${["Daily Sales Report","Monthly Sales Report","Yearly Sales Report","Food Sales Report","Customer Report","Employee Report","Inventory Report","Profit & Loss Report"].map(r=>`
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;">
+        <div><div style="font-weight:600;font-size:13px;">${r}</div><div style="font-size:11px;color:var(--text-faint);margin-top:2px;">Auto-generated</div></div>
+        <span class="btn btn-sm" onclick="toast('${r} downloaded')">⬇</span>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ---------- ANALYTICS ---------- */
+function pgAnalytics(){
+  return `
+  <div class="grid g2">
+    <div class="card"><div style="font-weight:600;margin-bottom:14px;">Peak Hours</div><canvas id="peakChart" height="180"></canvas></div>
+    <div class="card"><div style="font-weight:600;margin-bottom:14px;">Customer Retention</div><canvas id="retentionChart" height="180"></canvas></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px;">
+    <div class="card"><div class="stat-value" style="font-size:20px;">62%</div><div class="stat-label">Repeat Customers</div></div>
+    <div class="card"><div class="stat-value" style="font-size:20px;">8–9 PM</div><div class="stat-label">Peak Order Hour</div></div>
+    <div class="card"><div class="stat-value" style="font-size:20px;">₹680</div><div class="stat-label">Avg. Order Value</div></div>
+  </div>`;
+}
+function drawAnalyticsCharts(){
+  const p = document.getElementById('peakChart');
+  if(p && !p._chart) p._chart = new Chart(p,{type:'bar',data:{labels:['11am','1pm','3pm','5pm','7pm','9pm'],datasets:[{data:[10,28,14,18,42,50],backgroundColor:'#f0a942'}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b93ab'},grid:{display:false}},y:{ticks:{color:'#8b93ab'},grid:{color:'#1e2842'}}}}});
+  const r = document.getElementById('retentionChart');
+  if(r && !r._chart) r._chart = new Chart(r,{type:'doughnut',data:{labels:['Repeat','New'],datasets:[{data:[62,38],backgroundColor:['#f0a942','#2a3654']}]},options:{plugins:{legend:{labels:{color:'#8b93ab'}}}}});
+}
+
+/* ---------- SETTINGS ---------- */
+function pgSettings(){
+  return `
+  <div class="grid g2">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Restaurant Information</div>
+      <div class="form-row"><label>Restaurant Name</label><input class="input-field" value="Tandoor Hub"></div>
+      <div class="form-row"><label>Currency</label><input class="input-field" value="INR (₹)"></div>
+      <div class="form-row"><label>GST Number</label><input class="input-field" value="23AAAAA0000A1Z5"></div>
+      <button class="btn btn-gold" onclick="toast('Settings saved')">Save Changes</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:14px;">Roles & Permissions</div>
+      ${["Admin","Manager","Cashier","Waiter","Chef","Delivery Boy"].map(r=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--navy-800);font-size:13px;">
+          <span>${r}</span><span class="tag gray">Configure</span>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+</script>
+</body>
+</html>
